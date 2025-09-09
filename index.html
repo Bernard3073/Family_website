@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Family Event Schedule</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background-color: #f4f4f9;
+    }
+    h1 {
+      text-align: center;
+      color: #333;
+    }
+    .container {
+      max-width: 800px;
+      margin: 0 auto;
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    .form-section {
+      margin-bottom: 30px;
+      padding: 20px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+    }
+    .form-section h2 {
+      margin-top: 0;
+      color: #2c3e50;
+    }
+    .form-group {
+      margin-bottom: 15px;
+    }
+    label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      box-sizing: border-box;
+    }
+    button {
+      background-color: #3498db;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 16px;
+    }
+    button:hover {
+      background-color: #2980b9;
+    }
+    .ics-button {
+      background-color: #27ae60;
+      margin-top: 10px;
+    }
+    .ics-button:hover {
+      background-color: #219653;
+    }
+    .event {
+      border-bottom: 1px solid #ddd;
+      padding: 10px 0;
+      margin: 10px 0;
+    }
+    .event:last-child {
+      border-bottom: none;
+    }
+    .event h3 {
+      margin: 0;
+      color: #2c3e50;
+    }
+    .event p {
+      margin: 5px 0;
+      color: #555;
+    }
+    .event-date {
+      font-weight: bold;
+      color: #e74c3c;
+    }
+    .poll-results {
+      background-color: #e8f5e8;
+      padding: 10px;
+      border-left: 4px solid #27ae60;
+      margin: 10px 0;
+    }
+    .poll-results h4 {
+      margin: 0 0 10px 0;
+      color: #27ae60;
+    }
+    .poll-option {
+      margin: 10px 0;
+    }
+    .poll-option strong {
+      display: inline-block;
+      width: 200px;
+    }
+    .date-options-input {
+      margin-top: 10px;
+    }
+    .date-options-input input {
+      margin-bottom: 10px;
+    }
+    @media (max-width: 600px) {
+      .container {
+        padding: 10px;
+      }
+      h1 {
+        font-size: 1.5em;
+      }
+      .form-section {
+        padding: 10px;
+      }
+      .poll-option strong {
+        width: 100%;
+        display: block;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Family Event Schedule</h1>
+  <div class="container">
+    <div class="form-section">
+      <h2>Create New Event</h2>
+      <form id="eventForm">
+        <div class="form-group">
+          <label for="newEventTitle">Event Title:</label>
+          <input type="text" id="newEventTitle" required>
+        </div>
+        <div class="form-group">
+          <label for="newEventDate">Proposed Date:</label>
+          <input type="date" id="newEventDate" required min="2025-09-08">
+        </div>
+        <div class="form-group">
+          <label for="newEventTime">Proposed Time:</label>
+          <input type="time" id="newEventTime" required>
+        </div>
+        <div class="form-group">
+          <label for="newEventLocation">Location:</label>
+          <input type="text" id="newEventLocation" required>
+        </div>
+        <div class="form-group">
+          <label for="newEventDescription">Description:</label>
+          <textarea id="newEventDescription" rows="3" required></textarea>
+        </div>
+        <div class="form-group">
+          <label>Possible Dates for Voting (add at least one):</label>
+          <div id="dateOptionsContainer">
+            <div class="date-options-input">
+              <input type="date" class="date-option" min="2025-09-08">
+              <button type="button" onclick="addDateOption()">Add Another Date</button>
+            </div>
+          </div>
+        </div>
+        <button type="submit">Create Event</button>
+      </form>
+    </div>
+
+    <div class="form-section">
+      <h2>Vote for Event Date</h2>
+      <form id="pollForm">
+        <div class="form-group">
+          <label for="memberName">Your Name:</label>
+          <input type="text" id="memberName" required>
+        </div>
+        <div class="form-group">
+          <label for="eventTitle">Select Event:</label>
+          <select id="eventTitle" required>
+            <option value="">Choose an event...</option>
+          </select>
+        </div>
+        <div class="form-group" id="dateOptions">
+          <label>Select Date:</label>
+          <!-- Date options will be dynamically populated -->
+        </div>
+        <button type="submit">Submit Vote</button>
+      </form>
+    </div>
+
+    <div id="pollResults">
+      <!-- Poll results will be dynamically added here -->
+    </div>
+
+    <h2>Events</h2>
+    <div id="eventList">
+      <!-- Events will be dynamically added here -->
+    </div>
+  </div>
+
+  <script>
+    // Event data with possible date options for polling
+    let events = JSON.parse(localStorage.getItem('familyEvents')) || [
+      {
+        title: "Family Reunion Picnic",
+        date: "2025-10-15",
+        time: "12:00 PM",
+        location: "Central Park, NYC",
+        description: "Annual family picnic with games and BBQ.",
+        dateOptions: ["2025-10-15", "2025-10-22", "2025-10-29"]
+      },
+      {
+        title: "Grandma's Birthday Party",
+        date: "2025-11-20",
+        time: "6:00 PM",
+        location: "Community Center, Main St",
+        description: "Celebrating Grandma's 80th with cake and music.",
+        dateOptions: ["2025-11-20", "2025-11-21", "2025-11-22"]
+      },
+      {
+        title: "Holiday Gathering",
+        date: "2025-12-24",
+        time: "5:00 PM",
+        location: "Smith Family Home",
+        description: "Christmas Eve dinner and gift exchange.",
+        dateOptions: ["2025-12-24", "2025-12-23", "2025-12-25"]
+      }
+    ];
+
+    // Poll votes stored in localStorage
+    let votes = JSON.parse(localStorage.getItem('familyVotes')) || [];
+
+    // Function to add another date option input
+    function addDateOption() {
+      const container = document.getElementById('dateOptionsContainer');
+      const newInput = document.createElement('div');
+      newInput.className = 'date-options-input';
+      newInput.innerHTML = `
+        <input type="date" class="date-option" min="2025-09-08">
+      `;
+      container.appendChild(newInput);
+    }
+
+    // Function to generate ICS file
+    function generateICS(event) {
+      const startDate = new Date(`${event.date} ${event.time}`);
+      const endDate = new Date(startDate.getTime() + 2 * 60 * 60 * 1000); // Assume 2-hour duration
+      const icsFormat = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'BEGIN:VEVENT',
+        `SUMMARY:${event.title}`,
+        `DTSTART:${startDate.toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
+        `DTEND:${endDate.toISOString().replace(/[-:]/g, '').split('.')[0]}Z`,
+        `LOCATION:${event.location}`,
+        `DESCRIPTION:${event.description}`,
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\n');
+
+      const blob = new Blob([icsFormat], { type: 'text/calendar' });
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${event.title}.ics`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    }
+
+    // Function to populate event dropdown
+    function populateEventDropdown() {
+      const select = document.getElementById('eventTitle');
+      select.innerHTML = '<option value="">Choose an event...</option>';
+      events.forEach(event => {
+        const option = document.createElement('option');
+        option.value = event.title;
+        option.textContent = event.title;
+        select.appendChild(option);
+      });
+    }
+
+    // Function to populate date options based on selected event
+    function populateDateOptions(eventTitle) {
+      const dateOptionsDiv = document.getElementById('dateOptions');
+      dateOptionsDiv.innerHTML = '<label>Select Date:</label>';
+      if (!eventTitle) return;
+
+      const event = events.find(e => e.title === eventTitle);
+      if (event && event.dateOptions) {
+        event.dateOptions.forEach(date => {
+          const div = document.createElement('div');
+          div.innerHTML = `
+            <input type="radio" name="pollDate" value="${date}" required>
+            <label style="display: inline; margin-left: 5px;">${date}</label>
+          `;
+          dateOptionsDiv.appendChild(div);
+        });
+      }
+    }
+
+    // Function to display events
+    function displayEvents() {
+      const eventList = document.getElementById('eventList');
+      eventList.innerHTML = ''; // Clear existing content
+      events.forEach(event => {
+        const eventDiv = document.createElement('div');
+        eventDiv.className = 'event';
+        eventDiv.innerHTML = `
+          <h3>${event.title}</h3>
+          <p class="event-date">${event.date} at ${event.time}</p>
+          <p><strong>Location:</strong> ${event.location}</p>
+          <p><strong>Description:</strong> ${event.description}</p>
+          <p><strong>Possible Dates:</strong> ${event.dateOptions.join(', ')}</p>
+          <button class="ics-button" onclick='generateICS(${JSON.stringify(event)})'>Download ICS</button>
+        `;
+        eventList.appendChild(eventDiv);
+      });
+    }
+
+    // Function to display poll results
+    function displayPollResults() {
+      const pollResults = document.getElementById('pollResults');
+      pollResults.innerHTML = '<h3>Poll Results</h3>';
+      if (votes.length === 0) {
+        pollResults.innerHTML += '<p>No votes submitted yet.</p>';
+        return;
+      }
+
+      // Group votes by event
+      const grouped = {};
+      votes.forEach(vote => {
+        if (!grouped[vote.eventTitle]) {
+          grouped[vote.eventTitle] = {};
+        }
+        if (!grouped[vote.eventTitle][vote.pollDate]) {
+          grouped[vote.eventTitle][vote.pollDate] = [];
+        }
+        grouped[vote.eventTitle][vote.pollDate].push(vote.memberName);
+      });
+
+      Object.keys(grouped).forEach(eventTitle => {
+        const eventPollDiv = document.createElement('div');
+        eventPollDiv.className = 'poll-results';
+        eventPollDiv.innerHTML = `<h4>${eventTitle}</h4>`;
+        Object.keys(grouped[eventTitle]).forEach(date => {
+          const voters = grouped[eventTitle][date].join(', ');
+          eventPollDiv.innerHTML += `
+            <div class="poll-option">
+              <strong>${date}:</strong> ${voters} (${grouped[eventTitle][date].length} vote${grouped[eventTitle][date].length !== 1 ? 's' : ''})
+            </div>
+          `;
+        });
+        pollResults.appendChild(eventPollDiv);
+      });
+    }
+
+    // Function to handle event form submission
+    function handleEventFormSubmit(e) {
+      e.preventDefault();
+      const title = document.getElementById('newEventTitle').value;
+      const date = document.getElementById('newEventDate').value;
+      const time = document.getElementById('newEventTime').value;
+      const location = document.getElementById('newEventLocation').value;
+      const description = document.getElementById('newEventDescription').value;
+      const dateOptions = Array.from(document.getElementsByClassName('date-option'))
+        .map(input => input.value)
+        .filter(value => value); // Only include non-empty dates
+
+      if (dateOptions.length === 0) {
+        alert('Please add at least one date option for voting.');
+        return;
+      }
+
+      // Check for duplicate event title
+      if (events.some(event => event.title.toLowerCase() === title.toLowerCase())) {
+        alert('An event with this title already exists.');
+        return;
+      }
+
+      const newEvent = {
+        title,
+        date,
+        time,
+        location,
+        description,
+        dateOptions
+      };
+
+      events.push(newEvent);
+      localStorage.setItem('familyEvents', JSON.stringify(events));
+
+      // Clear form
+      document.getElementById('eventForm').reset();
+      document.getElementById('dateOptionsContainer').innerHTML = `
+        <div class="date-options-input">
+          <input type="date" class="date-option" min="2025-09-08">
+          <button type="button" onclick="addDateOption()">Add Another Date</button>
+        </div>
+      `;
+
+      // Refresh displays
+      populateEventDropdown();
+      displayEvents();
+      displayPollResults();
+
+      alert('Event created successfully!');
+    }
+
+    // Function to handle poll form submission
+    function handlePollFormSubmit(e) {
+      e.preventDefault();
+      const memberName = document.getElementById('memberName').value;
+      const eventTitle = document.getElementById('eventTitle').value;
+      const pollDate = document.querySelector('input[name="pollDate"]:checked')?.value;
+
+      if (!pollDate) {
+        alert('Please select a date.');
+        return;
+      }
+
+      // Check if member has already voted for this event
+      const hasVoted = votes.some(vote => vote.memberName === memberName && vote.eventTitle === eventTitle);
+      if (hasVoted) {
+        alert('You have already voted for this event.');
+        return;
+      }
+
+      const newVote = {
+        memberName,
+        eventTitle,
+        pollDate
+      };
+
+      votes.push(newVote);
+      localStorage.setItem('familyVotes', JSON.stringify(votes));
+
+      // Clear form
+      document.getElementById('pollForm').reset();
+      document.getElementById('dateOptions').innerHTML = '<label>Select Date:</label>';
+
+      // Refresh display
+      displayPollResults();
+
+      alert('Vote submitted successfully!');
+    }
+
+    // Event listeners
+    document.getElementById('eventForm').addEventListener('submit', handleEventFormSubmit);
+    document.getElementById('pollForm').addEventListener('submit', handlePollFormSubmit);
+    document.getElementById('eventTitle').addEventListener('change', (e) => {
+      populateDateOptions(e.target.value);
+    });
+
+    // Initialize on page load
+    populateEventDropdown();
+    displayEvents();
+    displayPollResults();
+  </script>
+</body>
+</html>
